@@ -1,0 +1,102 @@
+sing System.Net.Http;
+using System.Net.Http.Headers;
+using Newtonsoft.Json;
+using PayControllerCore.Data;
+using PayControllerCore.Data.BD;
+using System.IdentityModel.Tokens.Jwt;
+using PayControllerCore.Helpers;
+using Microsoft.AspNetCore.Components;
+using static PayControllerCore.Data.Token;
+
+namespace PayControllerCore.Microservices.ClientesService
+{
+    public class ClienteService : IClienteService
+    {
+        private readonly HttpClient _http;
+        private readonly IConfiguration _configuration;
+        
+        public ClienteService(HttpClient http, IConfiguration configuration)
+        {
+            _http = http;
+            _configuration = configuration;
+            _http.BaseAddress = new Uri(_configuration["Supervisor:API"]);
+        }
+
+        public async Task<KeyValuePair<ResultadoOperacion, ClsCliente>> ObtenerDeClientePagoVencimiento(string idCliente)
+        {
+
+            try
+            {
+                _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+                
+                //Importante para que la autoh2 Bearer no devuelva de forma asincronica BadRequest cuando el idCliente es inexistente. Para eso se utiliza Result, el problema usando GetStringAsync es que no se puede usar. Result
+                HttpResponseMessage? callApiResponse = await Task.FromResult(_http.GetAsync("/ClientesPagosVencimiento/ObtenerDeClienteSuscripcionesVencimientosMetodosDePago/" + idCliente + "/false").Result);
+
+                ResultadoOperacion status = JWTFunctions.RespuestaWebApi(string.Empty, (int)callApiResponse.StatusCode);
+                if (!status.EsExitosa())
+                    return new KeyValuePair<ResultadoOperacion, ClsCliente>(status, new ClsCliente());
+
+                string clientresult = callApiResponse.Content.ReadAsStringAsync().Result;
+                return new KeyValuePair<ResultadoOperacion, ClsCliente>(status, JsonConvert.DeserializeObject<ClsCliente>(clientresult));
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("No se pudo obtener el cliente!");
+            };
+
+        }
+
+
+
+        public async Task<KeyValuePair<ResultadoOperacion, ClsClientes_Pago>> ObtenerDeSuscripcionClientePagoVencimiento(string idClientePago)
+        {
+
+            try
+            {
+                _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+                //Importante para que la autoh2 Bearer no devuelva de forma asincronica BadRequest cuando el idCliente es inexistente. Para eso se utiliza Result, el problema usando GetStringAsync es que no se puede usar. Result
+                HttpResponseMessage? callApiResponse = await Task.FromResult(_http.GetAsync("/ClientesPagosVencimiento/ObtenerDeSuscripcionClienteVencimientosMetdosDePago/" + idClientePago + "/false").Result);
+
+                ResultadoOperacion status = JWTFunctions.RespuestaWebApi(string.Empty, (int)callApiResponse.StatusCode);
+                if (!status.EsExitosa())
+                    return new KeyValuePair<ResultadoOperacion, ClsClientes_Pago>(status, new ClsClientes_Pago());
+
+                string clientresult = callApiResponse.Content.ReadAsStringAsync().Result;
+                return new KeyValuePair<ResultadoOperacion, ClsClientes_Pago>(status, JsonConvert.DeserializeObject<ClsClientes_Pago>(clientresult));
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("No se pudo obtener el cliente!");
+            };
+
+        }
+
+
+
+        public async Task<KeyValuePair<ResultadoOperacion, List<ClsClientes_Pago_Vencimiento_Historico>>> ObtenerHistoricoDeClientePagoVencimiento(Guid IdClientePagoVencimiento)
+        {
+
+            try
+            {
+                _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+                
+                //Importante para que la autoh2 Bearer no devuelva de forma asincronica BadRequest cuando el idCliente es inexistente. Para eso se utiliza Result, el problema usando GetStringAsync es que no se puede usar. Result
+                HttpResponseMessage? callApiResponse = await Task.FromResult(_http.GetAsync("/ClientesPagosVencimiento/ObtenerHistoricoDeClientePagoVencimiento/" + IdClientePagoVencimiento).Result);
+
+                ResultadoOperacion status = JWTFunctions.RespuestaWebApi(string.Empty, (int)callApiResponse.StatusCode);
+                if (!status.EsExitosa())
+                    return new KeyValuePair<ResultadoOperacion, List<ClsClientes_Pago_Vencimiento_Historico>>(status, new List<ClsClientes_Pago_Vencimiento_Historico>());
+
+                string clientresult = callApiResponse.Content.ReadAsStringAsync().Result;
+                return new KeyValuePair<ResultadoOperacion, List<ClsClientes_Pago_Vencimiento_Historico>>(status, JsonConvert.DeserializeObject<List<ClsClientes_Pago_Vencimiento_Historico>>(clientresult));
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("No se pudo obtener los históricos!");
+            };
+
+        }
+    }
+
+}
